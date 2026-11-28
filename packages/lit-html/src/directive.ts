@@ -33,11 +33,15 @@ export type DirectiveParameters<C extends Directive> = Parameters<C['render']>;
  */
 export interface DirectiveResult<C extends DirectiveClass = DirectiveClass> {
   /**
+   * The directive class that will be instantiated to handle this result.
+   *
    * This property needs to remain unminified.
-   * @internal
    */
   ['_$litDirective$']: C;
-  /** @internal */
+  /**
+   * The arguments the directive function was called with, which will be
+   * passed to the directive's `render()` or `update()` method.
+   */
   values: DirectiveParameters<InstanceType<C>>;
 }
 
