@@ -5,10 +5,64 @@
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
-import {array, ignoreBenignErrors} from '../helpers.js';
+import {array, ignoreBenignErrors, until} from '../helpers.js';
 import {LitVirtualizer} from '../../lit-virtualizer.js';
 import {nothing} from 'lit';
 import {expect, html, fixture} from '@open-wc/testing';
+import {customElement, state} from 'lit/decorators.js';
+import {LitElement} from 'lit';
+import {
+  virtualize,
+  virtualizerRef,
+  VirtualizerHostElement,
+} from '../../virtualize.js';
+import {RangeChangedEvent} from '../../events.js';
+
+interface NamedItem {
+  name: string;
+}
+
+@customElement('test-virtualize-shrink')
+class TestVirtualizeShrink extends LitElement {
+  @state()
+  items: Array<NamedItem> = array(100).map((_, i) => ({name: `Item ${i}`}));
+
+  outOfBounds = false;
+
+  keyFunction = (item: NamedItem) => {
+    if (item === undefined) {
+      this.outOfBounds = true;
+      return 'out-of-bounds';
+    }
+    return item.name;
+  };
+
+  override render() {
+    return html`
+      <style>
+        .host {
+          height: 400px;
+          width: 400px;
+          overflow: auto;
+        }
+        .item {
+          height: 50px;
+        }
+      </style>
+      <div class="host">
+        ${virtualize({
+          scroller: true,
+          items: this.items,
+          keyFunction: this.keyFunction,
+          renderItem: (item: NamedItem) =>
+            item === undefined
+              ? html``
+              : html`<div class="item">${item.name}</div>`,
+        })}
+      </div>
+    `;
+  }
+}
 
 describe('Virtualizer re-renders properly after changes to the `items` array', () => {
   ignoreBenignErrors(beforeEach, afterEach);
@@ -85,5 +139,23 @@ describe('Virtualizer re-renders properly after changes to the `items` array', (
     // outside the bounds of the newly set `items`
     // array).
     expect(outOfBounds).to.be.false;
+  });
+
+  it('should not call the directive keyFunction with an item outside the new array', async () => {
+    const el = (await fixture(
+      html`<test-virtualize-shrink></test-virtualize-shrink>`
+    )) as TestVirtualizeShrink;
+    const host = (await until(() =>
+      el.shadowRoot!.querySelector('.host')
+    )) as VirtualizerHostElement;
+    await until(() => host[virtualizerRef]);
+
+    el.items = el.items.slice(0, 50);
+    await el.updateComplete;
+
+    // The layout still reports the range from before the array shrank.
+    host.dispatchEvent(new RangeChangedEvent({first: 40, last: 60}));
+
+    expect(el.outOfBounds).to.be.false;
   });
 });
