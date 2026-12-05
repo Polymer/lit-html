@@ -95,6 +95,15 @@ If you use VS Code, we highly recommend the [lit-plugin extension](https://marke
 
 The project is setup to recommend lit-plugin to VS Code users if they don't already have it installed.
 
+## Renaming the component
+
+Choose a new tag name containing a hyphen, such as `my-widget`, and use the corresponding class name `MyWidget`.
+
+1. Replace `my-element` with your tag name throughout the project, including `package.json`, `rollup.config.js`, the test and development pages, and `docs-src`.
+2. Replace `MyElement` with your class name.
+3. Rename `src/my-element.ts` and `src/test/my-element_test.ts`, then update their imports and test descriptions.
+4. Rebuild with `npm run build` and run `npm test`. If you use the static documentation site, run `npm run docs` to regenerate the files in `docs/` after updating `docs-src`.
+
 ## Linting
 
 Linting of TypeScript files is provided by [ESLint](eslint.org) and [TypeScript ESLint](https://github.com/typescript-eslint/typescript-eslint). In addition, [lit-analyzer](https://www.npmjs.com/package/lit-analyzer) is used to type-check and lint lit-html templates with the same engine and rules as lit-plugin.
